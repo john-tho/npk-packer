@@ -31,7 +31,7 @@ dd if=sysupgrade of=rootfs bs=1 skip=$(grep -o -b -a hsqs sysupgrade | cut -d: -
 
 # extract kernel from YAFFS
 $sd/host/bin/yafut -C 1040 -B 64k -E -P -S -d sysupgrade -L -l
-$sd/host/bin/yafut -C 1040 -B 64k -E -P -S -d sysupgrade -L -r -i kernel -o kernel.elf
+$sd/host/bin/yafut -t -C 1040 -B 64k -E -P -S -d sysupgrade -L -r -i kernel -o kernel.elf
 
 # pack kernel into NPK
 ./npk-packer -i kernel.elf -o kernel.npk -a pack_file_into_fs_into_npk
@@ -53,7 +53,7 @@ yaffs_size() {
 
 head -c $(yaffs_size kernel.npk) /dev/zero | tr "\000" "\377" > yaffs-bootimage.img
 
-$sd/host/bin/yafut -d yaffs-bootimage.img -w -i kernel.npk -o bootimage -C 1040 -B 64k -E -P -S -L
+$sd/host/bin/yafut -t -d yaffs-bootimage.img -w -i kernel.npk -o bootimage -C 1040 -B 64k -E -P -S -L
 
 dd if=yaffs-bootimage.img of=yaffs-bootimage-padded.img bs=$((0x1000)) conv=sync
 
