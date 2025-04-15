@@ -75,6 +75,8 @@ typedef struct npk_file_item_node {
 	struct npk_file_item file_item;
 } file_node;
 
+static time_t mtime;
+
 static void hexdump(const void *addr, size_t len)
 {
 	for (unsigned int i = 0; i < len; i++) {
@@ -221,7 +223,7 @@ static int pack_elf_into_filesystem(FILE *elf, FILE *dest)
 	const uint32_t mode_755 =
 	    S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH;
 	const uint32_t mode_644 = S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH;
-	const time_t now = time(NULL);
+	time_t now;
 	file_node *head;
 	file_node *current;
 	file_node *previous;
@@ -233,6 +235,11 @@ static int pack_elf_into_filesystem(FILE *elf, FILE *dest)
 	previous = NULL;
 
 	err = -1;
+
+	if (mtime > 0)
+		now = mtime;
+	else
+		now = time(NULL);
 
 	/* first entry is boot directory */
 	current =
@@ -1142,6 +1149,7 @@ void usage(void)
 		fprintf(stderr, "%s, ", mode_map[i].name);
 	}
 	fprintf(stderr, "%s\n", mode_map[i].name);
+	fprintf(stderr, "[-m @EPOCH, --mtime=@EPOCH]\n");
 }
 
 int main(int argc, char **argv)
@@ -1149,6 +1157,8 @@ int main(int argc, char **argv)
 	int c;
 	char *infile_name;
 	char *outfile_name;
+	char *mtime_str;
+	char *mtime_env;
 	FILE *infile;
 	FILE *outfile;
 
@@ -1175,11 +1185,12 @@ int main(int argc, char **argv)
 	    {"infile_name", required_argument, 0, 'i'},
 	    {"outfile_name", required_argument, 0, 'o'},
 	    {"action", required_argument, 0, 'a'},
+	    {"mtime", required_argument, 0, 'm'},
 	    {"verbose", no_argument, &verbose_flag, 1},
 	    {0, 0, 0, 0}};
 
 	option_index = 0;
-	while ((c = getopt_long(argc, argv, "i:o:a:", long_options,
+	while ((c = getopt_long(argc, argv, "i:o:a:m:", long_options,
 				&option_index)) != -1) {
 
 		switch (c) {
@@ -1209,6 +1220,9 @@ int main(int argc, char **argv)
 			break;
 		case 'o':
 			outfile_name = optarg;
+			break;
+		case 'm':
+			mtime_str = optarg;
 			break;
 		case '?':
 			usage();
@@ -1247,8 +1261,36 @@ int main(int argc, char **argv)
 		outfile = fopen(outfile_name, "wb");
 		if (!outfile) {
 			printf("Failed to open output file");
-			return -1;
+			goto main_err;
 		}
+	}
+
+	mtime = 0;
+
+	/* allow a modification time to be specified */
+	if (mtime_str != NULL) {
+		if (mtime_str[0] != '@') {
+			printf("mtime argument requires form: @EPOCH\n");
+		} else {
+			mtime_str = (char *)(mtime_str + 1);
+			if ((mtime = (time_t)strtoll(mtime_str, NULL, 10)) <=
+			    0) {
+				printf("mtime error\n");
+			}
+		}
+	}
+
+	/* try SOURCE_DATE_EPOC env */
+	if (mtime <= 0) {
+		if ((mtime_env = getenv("SOURCE_DATE_EPOCH")) == NULL ||
+		    (mtime = (time_t)strtoll(mtime_env, NULL, 10)) <= 0) {
+		} else {
+			printf("using SOURCE_DATE_EPOCH\n");
+		}
+	}
+
+	if (mtime > 0) {
+		printf("mtime to use: %s\n", ctime(&mtime));
 	}
 
 	static struct npk_packer_mode_param params;
@@ -1259,6 +1301,7 @@ int main(int argc, char **argv)
 
 	mode_map[packer_mode].function(&params);
 
+main_err:
 	fclose(infile);
 	if (outfile != NULL)
 		fclose(outfile);
