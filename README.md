@@ -1,16 +1,5 @@
 # NPK packer
 
-## builds
-mkdir -p build; cd build
-while true; do inotifywait --event modify ../main.c; cmake ../ && make && ./npk-packer -i ~/Downloads/routeros-7.18.2-mmips.npk -a parse_npk ; done
-
-## checks
-
-clang-format
-scan-build make
-make CHECK="$(which smatch) --full-path" CC="$(which cgcc)"
-valgrind npk-packer
-
 ## repacking a traditional RouterBOOT YAFFS kernel into YAFFS NPK FS boot/kernel
 
 requires yafut & fwtool
@@ -66,3 +55,15 @@ $sd/host/bin/fwtool -I sysupgrade.meta sysupgrade-v7.img
 
 
 ```
+
+## builds
+
+mkdir -p build; cd build
+while true; do inotifywait --event modify ../main.c; cmake ../ && make && ./npk-packer -i ~/Downloads/routeros-7.18.2-mmips.npk -a parse_npk ; done
+
+## checks
+
+clang-format
+scan-build make
+make CHECK="$(which smatch) --full-path" CC="$(which cgcc)"
+valgrind npk-packer
