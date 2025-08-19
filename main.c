@@ -1,10 +1,3 @@
-/*
- *
- * gcc -std=c23 -D_XOPEN_SOURCE main.c -I/usr/include -L/usr/lib -lz -o main &&
- * ./main
- *
- */
-
 #include "zlib.h"
 #include <assert.h>
 #include <ctype.h>

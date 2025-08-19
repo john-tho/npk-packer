@@ -52,14 +52,16 @@ cat yaffs-bootimage-padded.img rootfs > sysupgrade-v7.img
 # add metadata
 $sd/host/bin/fwtool -I sysupgrade.meta sysupgrade-v7.img
 
-
-
 ```
 
 ## builds
 
 mkdir -p build; cd build
 while true; do inotifywait --event modify ../main.c; cmake ../ && make && ./npk-packer -i ~/Downloads/routeros-7.18.2-mmips.npk -a parse_npk ; done
+
+### gcc alone
+
+gcc -std=c23 -D_XOPEN_SOURCE main.c -I/usr/include -L/usr/lib -lz -o main
 
 ## checks
 
